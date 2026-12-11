@@ -56,14 +56,14 @@ func Box(title string, lines []string) {
 			fmt.Fprintf(Out, "  [ %s ]\n", title)
 		}
 		for _, ln := range lines {
-			fmt.Fprintf(Out, "  %s\n", stripANSI(ln))
+			fmt.Fprintf(Out, "  %s\n", Strip(ln))
 		}
 		return
 	}
 
 	width := 0
 	for _, ln := range content {
-		if w := utf8.RuneCountInString(stripANSI(ln)); w > width {
+		if w := utf8.RuneCountInString(Strip(ln)); w > width {
 			width = w
 		}
 	}
@@ -77,7 +77,7 @@ func Box(title string, lines []string) {
 
 	fmt.Fprintln(Out, "  "+border("╭", "─", "╮"))
 	for _, ln := range content {
-		vis := utf8.RuneCountInString(stripANSI(ln))
+		vis := utf8.RuneCountInString(Strip(ln))
 		pad := inner - vis - 2
 		if pad < 0 {
 			pad = 0
@@ -87,8 +87,8 @@ func Box(title string, lines []string) {
 	fmt.Fprintln(Out, "  "+border("╰", "─", "╯"))
 }
 
-// stripANSI removes escape sequences so visible width can be measured.
-func stripANSI(s string) string {
+// Strip removes ANSI escape sequences so visible width can be measured.
+func Strip(s string) string {
 	var b strings.Builder
 	inEsc := false
 	for _, r := range s {

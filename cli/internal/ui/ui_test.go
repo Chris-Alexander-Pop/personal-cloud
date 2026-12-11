@@ -32,7 +32,7 @@ func boxInnerWidth(line string) int {
 	if j <= i {
 		return -1
 	}
-	mid := stripANSI(line[i+len("│") : j])
+	mid := Strip(line[i+len("│") : j])
 	return utf8.RuneCountInString(mid)
 }
 

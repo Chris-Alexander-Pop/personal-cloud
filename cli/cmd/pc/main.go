@@ -35,6 +35,7 @@ func usage() {
 		{"validate", "[repo]", "check the manifest and Woodpecker connectivity"},
 		{"ship", "[repo] [flags]", "build, deploy and route an app"},
 		{"env", "[init|push]", "manage app secrets locally and on the VM"},
+		{"vm", "health", "live VM stats over SSH (CPU, disk, network)"},
 		{"status", "", "show the latest pipeline and its steps"},
 		{"logs", "", "print the latest pipeline URL"},
 	}
@@ -99,6 +100,8 @@ func run(cmd string, args []string) error {
 		return cmdLogs(args)
 	case "env":
 		return cmdEnv(args)
+	case "vm":
+		return cmdVM(args)
 	case "help", "-h", "--help":
 		usage()
 		return nil

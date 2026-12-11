@@ -26,7 +26,7 @@ chmod 600 ~/.config/pc/config.yaml
 | `personal_cloud.owner` / `repo` | GitHub repo that runs `.woodpecker/ship.yaml` |
 | `ghcr.token` | GitHub PAT with `write:packages` (for `pc ship --local`) |
 | `github.token` | Optional PAT with `contents:read` so `pc ship example-app` can read a private app repo |
-| `vm.ssh` | SSH config Host alias for the VM (e.g. `deploy`) |
+| `vm.ssh` | SSH config Host alias for the VM (e.g. `deploy`). Used by `pc env push` and `pc vm` |
 | `personal_cloud.local_path` | Local clone of personal-cloud (for `pc env init`) |
 | `defaults.tailnet_base` | Suffix for private routes, e.g. `example.ts.net` |
 
@@ -70,9 +70,23 @@ pc env init          # copy apps/<name>/.env.example → ~/.config/pc/env/<name>
 pc env init --force  # overwrite existing local env file
 pc env push          # scp local env to VM (compose.env_file path)
 pc env push --file PATH  # upload a specific file instead of the default
+pc vm                # list VM actions (SSH via vm.ssh)
+pc vm health         # live CPU, memory, disk, network, and disk I/O
+pc vm health --once  # one snapshot (two samples, so rates exist)
+pc vm health --host deploy --interval 1s
 pc status            # latest personal-cloud pipeline state (config only)
 pc logs              # print Woodpecker pipeline URL (config only)
 ```
+
+## VM
+
+`pc vm` is the router for actions that run on the VM over SSH. The host is `vm.ssh` from `~/.config/pc/config.yaml` when that file exists, otherwise the SSH config Host `deploy`. `--host` overrides either. The host key must already be known; connections use `BatchMode` and will not prompt for a password. Health does not need a Woodpecker token.
+
+```bash
+pc vm health
+```
+
+On a terminal, `pc vm health` redraws in place until ctrl-c. CPU, memory, and disk fill are sparklines on a 0–100 scale. Network and disk I/O scale from zero to the peak of this watch (kept for about an hour), so a quiet link still shows its shape. Piped output, and `--once`, print a single snapshot instead. The VM has to be Linux (`/proc`). The smallest interval is 500ms; the default is 2s.
 
 ## Output
 

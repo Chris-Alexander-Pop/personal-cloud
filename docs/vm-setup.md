@@ -106,3 +106,13 @@ chmod 600 /opt/personal-cloud/apps/example-app/.env
 ```
 
 Next: [woodpecker-github.md](woodpecker-github.md).
+
+## Check the box
+
+From a laptop whose `~/.ssh/config` has a Host `deploy` (or set `vm.ssh` / pass `--host`):
+
+```bash
+pc vm health
+```
+
+That is a live view of CPU, memory, disk, network, and disk I/O, with sparklines for the session. `pc vm health --once` prints one snapshot.
