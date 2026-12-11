@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Unlock rbw via pinentry and sync. No-op if already unlocked.
+# Used by rbw-unlock.service at graphical login (and interactively as bw-unlock).
+set -euo pipefail
+
+if rbw unlocked >/dev/null 2>&1; then
+  rbw sync >/dev/null 2>&1 || true
+  exit 0
+fi
+
+rbw unlock
+rbw sync

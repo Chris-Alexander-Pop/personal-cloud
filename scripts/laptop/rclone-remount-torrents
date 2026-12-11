@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Hard-refresh ~/Cloud/torrents (clears stale rclone VFS / empty mount).
+set -euo pipefail
+systemctl --user stop rclone-torrents.service 2>/dev/null || true
+fusermount3 -uz "${HOME}/Cloud/torrents" 2>/dev/null || true
+systemctl --user start rclone-torrents.service
+# wait briefly for mount
+for _ in $(seq 1 20); do
+  if mountpoint -q "${HOME}/Cloud/torrents" \
+    && findmnt -T "${HOME}/Cloud/torrents" -n -o FSTYPE 2>/dev/null | grep -q fuse; then
+    echo "ok: ${HOME}/Cloud/torrents"
+    exit 0
+  fi
+  sleep 1
+done
+echo "mount did not come up — is rbw unlocked? (bw-unlock)" >&2
+systemctl --user status rclone-torrents.service --no-pager >&2 || true
+exit 1

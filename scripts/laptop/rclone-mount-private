@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Mount the client-side encrypted MinIO bucket at ~/Cloud/private.
+# Passphrases come from rbw (folder=dev, user=example/private) and are
+# not written to rclone.conf or the unit file.
+set -euo pipefail
+
+HOME_DIR="${HOME}"
+RCLONE="${HOME_DIR}/.local/bin/rclone"
+MOUNT="${HOME_DIR}/Cloud/private"
+CONFIG="${HOME_DIR}/.config/rclone/rclone.conf"
+ENDPOINT="${PC_MINIO_ENDPOINT:-http://100.x.x.x:9100}"
+RBW_FOLDER="${PC_PRIVATE_RBW_FOLDER:-dev}"
+RBW_USER="${PC_PRIVATE_RBW_USER:-example/private}"
+
+mkdir -p "${MOUNT}"
+
+ready=0
+for _ in $(seq 1 45); do
+  if curl -fsS -m 2 "${ENDPOINT}/minio/health/live" >/dev/null 2>&1 \
+    && rbw unlocked >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
+  sleep 2
+done
+if [[ "${ready}" != "1" ]]; then
+  if ! curl -fsS -m 2 "${ENDPOINT}/minio/health/live" >/dev/null 2>&1; then
+    echo "MinIO unreachable (is tailscaled running?)" >&2
+  fi
+  if ! rbw unlocked >/dev/null 2>&1; then
+    echo "rbw locked — run: bw-unlock" >&2
+  fi
+  exit 1
+fi
+
+pass="$(rbw get --folder "${RBW_FOLDER}" RCLONE_CRYPT_PASSWORD "${RBW_USER}")"
+pass2="$(rbw get --folder "${RBW_FOLDER}" RCLONE_CRYPT_PASSWORD2 "${RBW_USER}")"
+if [[ -z "${pass}" || -z "${pass2}" ]]; then
+  echo "empty crypt passphrase from rbw (folder=${RBW_FOLDER} user=${RBW_USER})" >&2
+  exit 1
+fi
+obscured="$(printf '%s' "${pass}" | "${RCLONE}" obscure -)"
+obscured2="$(printf '%s' "${pass2}" | "${RCLONE}" obscure -)"
+unset pass pass2
+
+exec "${RCLONE}" \
+  --ask-password=false \
+  --crypt-password "${obscured}" \
+  --crypt-password2 "${obscured2}" \
+  mount pc-private: "${MOUNT}" \
+  --config "${CONFIG}" \
+  --vfs-cache-mode full \
+  --vfs-cache-max-size 10G \
+  --dir-cache-time 72h \
+  --umask 022
