@@ -1,6 +1,7 @@
 .env
 platform/woodpecker/.env
 apps/*/.env
+apps/storage/clients.env
 **/caddy_data/
 bin/
 # Generated on VM by ship pipeline (example-app keeps a reference copy for CI)

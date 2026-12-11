@@ -1,0 +1,57 @@
+# Shared MinIO for laptop offload (BuildKit cache, media, restic, private).
+# Bind Tailscale + optional Hyper-V LAN — never 0.0.0.0.
+# Deploy: scripts/deploy-storage.sh (no app image / pc ship).
+name: ${APP_NAME}
+
+services:
+  minio:
+    image: docker.io/minio/minio:latest
+    container_name: ${APP_NAME}-minio
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - ${DATA_HOST_PATH}/minio:/data
+    ports:
+      - "${STORAGE_BIND}:9100:9000"
+      - "${STORAGE_BIND}:9101:9001"
+${STORAGE_BIND_LAN_PORTS}
+    networks:
+      - internal
+
+  minio-init:
+    image: docker.io/minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_started
+    entrypoint: >
+      /bin/sh -c "
+      set -e;
+      for i in $$(seq 1 60); do
+        mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD} && break;
+        sleep 1;
+      done;
+      mc mb --ignore-existing local/buildkit-cache;
+      mc mb --ignore-existing local/media;
+      mc mb --ignore-existing local/restic;
+      mc mb --ignore-existing local/private;
+      mc anonymous set none local/buildkit-cache;
+      mc anonymous set none local/media;
+      mc anonymous set none local/restic;
+      mc anonymous set none local/private;
+      mc quota set local/buildkit-cache --size 400GiB || true;
+      mc quota set local/restic --size 200GiB || true;
+      echo 'storage buckets ready';
+      "
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    networks:
+      - internal
+    restart: "no"
+
+networks:
+  internal:
+    name: ${APP_NAME}_internal
