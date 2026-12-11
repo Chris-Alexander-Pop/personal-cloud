@@ -60,11 +60,58 @@ services:
       - edge
       - internal
 
+  # Outbound-only Cloudflare connector. Profile "tunnel" so a VM that has
+  # not created a tunnel does not start it. No ports are published.
+  tunnel-origin:
+    image: caddy:2-alpine
+    container_name: tunnel-origin
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./cloudflared/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./cloudflared/sites:/etc/caddy/sites:ro
+      - tunnel_origin_data:/data
+      - tunnel_origin_config:/config
+    networks:
+      - edge
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0
+    container_name: cloudflared
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    user: "65532:65532"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
+    command:
+      - tunnel
+      - --config
+      - /etc/cloudflared/config.yml
+      - --no-autoupdate
+      - run
+    depends_on:
+      - tunnel-origin
+    volumes:
+      - ./cloudflared/config.yml:/etc/cloudflared/config.yml:ro
+      - ./cloudflared/credentials.json:/etc/cloudflared/credentials.json:ro
+      - tunnel_origin_data:/caddy-pki:ro
+    networks:
+      - edge
+
 volumes:
   woodpecker-server-data:
   woodpecker-agent-config:
   caddy_data:
   caddy_config:
+  tunnel_origin_data:
+  tunnel_origin_config:
 
 networks:
   edge:

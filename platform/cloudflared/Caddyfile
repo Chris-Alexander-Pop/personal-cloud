@@ -1,0 +1,20 @@
+# Private TLS hop for exposure: cloudflare + origin: http2 (gRPC).
+# This process is on the edge docker network only. Compose publishes no ports.
+{
+	admin 127.0.0.1:2019
+	persist_config off
+	local_certs
+	https_port 8443
+	http_port 8080
+	auto_https disable_redirects
+	servers {
+		timeouts {
+			read_body 0
+			read_header 10s
+			write 0
+			idle 0
+		}
+	}
+}
+
+import /etc/caddy/sites/*.caddy

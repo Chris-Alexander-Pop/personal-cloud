@@ -19,6 +19,7 @@ type Options struct {
 	Local      bool
 	Public     bool
 	Private    bool
+	Cloudflare bool
 	Tag        string
 	Branch     string // Woodpecker branch of personal-cloud (not the app)
 	Ref        string // app git ref when shipping from GitHub
@@ -33,13 +34,44 @@ type Result struct {
 	ImageTag    string
 }
 
-func Run(cfg *config.Config, repoRoot string, m *manifest.Manifest, gi *git.Info, opt Options) (*Result, error) {
-	exposure := strings.ToLower(m.Route.Exposure)
+// Exposure applies a ship flag over the manifest route.
+func Exposure(manifestExposure string, opt Options) (string, error) {
+	n := 0
 	if opt.Public {
-		exposure = "public"
+		n++
 	}
 	if opt.Private {
-		exposure = "private"
+		n++
+	}
+	if opt.Cloudflare {
+		n++
+	}
+	if n > 1 {
+		return "", fmt.Errorf("use only one of --public, --private, --cloudflare")
+	}
+	switch {
+	case opt.Public:
+		return "public", nil
+	case opt.Private:
+		return "private", nil
+	case opt.Cloudflare:
+		return "cloudflare", nil
+	default:
+		exposure := strings.ToLower(strings.TrimSpace(manifestExposure))
+		if exposure == "" {
+			return "public", nil
+		}
+		return exposure, nil
+	}
+}
+
+func Run(cfg *config.Config, repoRoot string, m *manifest.Manifest, gi *git.Info, opt Options) (*Result, error) {
+	exposure, err := Exposure(m.Route.Exposure, opt)
+	if err != nil {
+		return nil, err
+	}
+	if err := m.ValidateForExposure(exposure); err != nil {
+		return nil, err
 	}
 
 	if opt.Local && opt.Repo != "" {
@@ -85,6 +117,7 @@ func Run(cfg *config.Config, repoRoot string, m *manifest.Manifest, gi *git.Info
 		"IMAGE_TAG":           tag,
 		"DO_BUILD":            doBuild,
 		"EXPOSURE":            exposure,
+		"ORIGIN_PROTOCOL":     m.Route.Origin,
 		"ROUTE_HOST":          routeHost,
 		"SERVICE_CONTAINER":   m.Service.Container,
 		"SERVICE_PORT":        fmt.Sprintf("%d", m.Service.Port),
@@ -249,6 +282,7 @@ func PipelineVariables(m *manifest.Manifest, gi *git.Info, cfg *config.Config, e
 		"IMAGE_TAG":         tag,
 		"DO_BUILD":          doBuild,
 		"EXPOSURE":          exposure,
+		"ORIGIN_PROTOCOL":   m.Route.Origin,
 		"ROUTE_HOST":        m.ResolvedHost(exposure, cfg.Defaults.TailnetBase),
 		"SERVICE_CONTAINER": m.Service.Container,
 		"SERVICE_PORT":      fmt.Sprintf("%d", m.Service.Port),

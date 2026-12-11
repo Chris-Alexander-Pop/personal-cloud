@@ -18,7 +18,7 @@ on:
         type: string
         default: ""
       exposure:
-        description: Force public or private (empty = manifest)
+        description: Force public, private, or cloudflare (empty = manifest)
         required: false
         type: string
         default: ""
@@ -114,8 +114,9 @@ jobs:
           case "$SHIP_EXPOSURE" in
             private) ARGS+=(--private) ;;
             public) ARGS+=(--public) ;;
+            cloudflare) ARGS+=(--cloudflare) ;;
             "") ;;
-            *) echo "exposure must be empty, public, or private" >&2; exit 1 ;;
+            *) echo "exposure must be empty, public, private, or cloudflare" >&2; exit 1 ;;
           esac
           if [ "$SHIP_WAIT" = "true" ]; then
             ARGS+=(--wait)

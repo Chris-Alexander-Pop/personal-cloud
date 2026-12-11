@@ -34,7 +34,7 @@ on:
         type: string
         default: ""
       exposure:
-        description: Force public or private (empty = use the app manifest)
+        description: Force public, private, or cloudflare (empty = use the app manifest)
         required: false
         type: string
         default: ""

@@ -12,8 +12,9 @@ service:
   health_path: /health
 
 route:
-  exposure: private   # or public
-  # host: api.example.com   # required when exposure is public
+  exposure: private   # public | private | cloudflare
+  # host: api.example.com   # required for public and cloudflare
+  # origin: http            # cloudflare only. http2 for gRPC (lock-in relay)
 
 compose:
   template: default   # default | with-postgres | with-db | …

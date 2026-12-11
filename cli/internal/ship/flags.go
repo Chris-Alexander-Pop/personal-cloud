@@ -26,6 +26,8 @@ func ParseArgs(args []string) (Options, error) {
 			opt.Public = true
 		case a == "--private":
 			opt.Private = true
+		case a == "--cloudflare":
+			opt.Cloudflare = true
 		case a == "--allow-dirty":
 			opt.AllowDirty = true
 		case a == "--wait":

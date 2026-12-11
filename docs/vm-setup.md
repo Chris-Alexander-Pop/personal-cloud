@@ -86,6 +86,8 @@ sudo ufw allow 443/tcp
 sudo ufw enable
 ```
 
+Ports 80 and 443 are for apps with `exposure: public`. Apps that select `exposure: cloudflare` are reached through an outbound connector and need no inbound rule. See [cloudflare-tunnel.md](cloudflare-tunnel.md). When every public app has moved to the tunnel, those two allows can come out.
+
 ## Start platform stack
 
 ```bash

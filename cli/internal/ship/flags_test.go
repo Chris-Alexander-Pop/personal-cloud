@@ -11,6 +11,22 @@ func TestParseArgs(t *testing.T) {
 		t.Fatalf("%+v", opt)
 	}
 
+	opt, err = ParseArgs([]string{"--cloudflare", "--local"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !opt.Cloudflare || !opt.Local || opt.Public || opt.Private {
+		t.Fatalf("%+v", opt)
+	}
+
+	opt, err = ParseArgs([]string{"--public", "--cloudflare"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !opt.Public || !opt.Cloudflare {
+		t.Fatalf("flags are parsed independently: %+v", opt)
+	}
+
 	opt, err = ParseArgs([]string{"--repo=owner/example-app", "--tag=v1"})
 	if err != nil {
 		t.Fatal(err)

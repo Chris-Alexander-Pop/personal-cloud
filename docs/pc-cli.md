@@ -44,12 +44,18 @@ service:
   container: my-app
   port: 8080
 route:
-  exposure: public    # or private
-  host: api.example.com   # required if public
+  exposure: public    # public | private | cloudflare
+  host: api.example.com   # required for public and cloudflare
+  # origin: http2     # cloudflare only. http (default) or http2 for gRPC
 compose:
-  template: default   # default | with-postgres | with-data-volume | with-data-volume-host | with-git-server | …
+  template: default   # default | with-postgres | with-db | with-data-volume | …
+  # database:         # sidecar for with-postgres or with-db. No host port.
+  #   image: docker.io/pgvector/pgvector:0.8.7-pg18-trixie
+  #   data_dir: /var/lib/postgresql
 test: optional shell command run before build
 ```
+
+`with-postgres` with no `database` block stays `postgres:16-alpine`, database `app`, and `/var/lib/postgresql/data`. `with-db` takes any image (MariaDB, Redis, Valkey, and the rest) and keeps it on the app internal network, including when `exposure` is `cloudflare`. See [adding-an-app.md](adding-an-app.md).
 
 ## Commands
 
@@ -61,8 +67,9 @@ pc ship              # from an app clone: remote build on VM, deploy, Caddy rout
 pc ship example-app  # no clone — read manifest + SHA from GitHub, same Woodpecker pipeline
 pc ship owner/repo --ref main --wait
 pc ship --local      # build/push from this machine, CI deploys only
-pc ship --private    # Tailscale-only route (tls internal)
-pc ship --public     # force public ACME route
+pc ship --private     # Tailscale-only route (tls internal)
+pc ship --public      # force public ACME route
+pc ship --cloudflare  # outbound Cloudflare Tunnel (no public A record)
 pc ship --tag v1.0.0 # image tag (default: dev-<git-sha>)
 pc ship --ref REF    # app git ref when shipping from GitHub
 pc ship --wait       # block until pipeline finishes
@@ -119,15 +126,17 @@ pc ship example-app --wait
 
 GitHub Actions can run the same command after joining Tailscale — see [github-actions.md](github-actions.md). Woodpecker still clones the app from GitHub.com.
 
-6. Public: point DNS at VM, `curl https://api.example.com/health`  
-   Private: open `https://my-app.example.ts.net/health` on Tailscale
+6. Public: point DNS at the VM, `curl https://api.example.com/health`  
+   Private: open `https://my-app.example.ts.net/health` on Tailscale  
+   Cloudflare: proxied CNAME only, then `curl https://api.example.com/health` from outside the house. No A record to the VM.
 
 ## Public vs private routes
 
-| `exposure` | Caddy snippet | DNS |
-|------------|---------------|-----|
-| `public` | Let's Encrypt on `route.host` | Public A/AAAA to VM |
-| `private` | `tls internal` on `<name>.<tailnet_base>` | Tailscale MagicDNS only |
+| `exposure` | Route | DNS |
+|------------|-------|-----|
+| `public` | Caddy, Let's Encrypt on `route.host` | Public A/AAAA to the VM |
+| `private` | Caddy, `tls internal` on `<name>.<tailnet_base>` | Tailscale MagicDNS only |
+| `cloudflare` | `cloudflared` allowlist. No Caddy site, no host port | Proxied CNAME only. See [cloudflare-tunnel.md](cloudflare-tunnel.md) |
 
 Woodpecker writes `platform/caddy/sites/<app>.caddy` and reloads Caddy.
 
@@ -153,4 +162,4 @@ Builds with `docker buildx --push` on your machine, then triggers ship with `DO_
 - **repo not found in Woodpecker** — activate `personal-cloud` in the UI
 - **missing variable** — upgrade `pc` and ensure `.personal-cloud.yaml` is complete
 - **health check failed** — app may still be starting; check `docker compose -f /opt/personal-cloud/apps/<name>/compose.yaml ps`
-- **compose template** — `with-postgres` for DB apps; `with-data-volume-host` for LAN UDP / host-network apps (see [adding-an-app.md](adding-an-app.md))
+- **compose template** — `with-postgres` or `with-db` for a database on the internal network; `with-data-volume-host` for LAN UDP / host-network apps (see [adding-an-app.md](adding-an-app.md))

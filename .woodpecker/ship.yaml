@@ -121,6 +121,25 @@ steps:
     commands:
       - docker exec caddy caddy reload --config /etc/caddy/Caddyfile
 
+  - name: reload-tunnel
+    image: docker:26-cli
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/personal-cloud:/opt/personal-cloud
+    commands:
+      - |
+        set -eu
+        if docker ps --format '{{.Names}}' | grep -qx tunnel-origin; then
+          docker exec tunnel-origin caddy reload --config /etc/caddy/Caddyfile
+        fi
+        if docker ps --format '{{.Names}}' | grep -qx cloudflared; then
+          docker restart cloudflared >/dev/null
+          echo "cloudflared restarted"
+        elif ls /opt/personal-cloud/platform/cloudflared/ingress/*.fragment >/dev/null 2>&1; then
+          echo "tunnel ingress changed, but cloudflared is not running"
+          echo "on the VM: scripts/setup-cloudflared.sh"
+        fi
+
   - name: health
     image: docker:26-cli
     volumes:

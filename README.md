@@ -56,6 +56,7 @@ IMAGE_TAG=v0.1.0 ./scripts/deploy-app.sh example-app
 | [docs/adding-an-app.md](docs/adding-an-app.md) | Add another service |
 | [docs/pc-cli.md](docs/pc-cli.md) | `pc` CLI install and ship |
 | [docs/github-actions.md](docs/github-actions.md) | Ship from GitHub (no local clone; same Woodpecker pipeline) |
+| [docs/cloudflare-tunnel.md](docs/cloudflare-tunnel.md) | Opt-in public hostnames without opening a port |
 | [SECURITY.md](SECURITY.md) | Deployment security notes |
 
 ## Secrets (never commit)

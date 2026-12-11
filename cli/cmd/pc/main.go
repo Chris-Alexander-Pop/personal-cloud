@@ -58,7 +58,7 @@ func usage() {
 	ui.Heading("Ship flags")
 	flags := [][2]string{
 		{"--local", "build & push from this machine, CI deploys only"},
-		{"--public / --private", "force public ACME or Tailscale-only route"},
+		{"--public / --private / --cloudflare", "force a public, tailnet, or Cloudflare Tunnel route"},
 		{"--tag TAG", "image tag (default: dev-<git-sha>)"},
 		{"--ref REF", "app git ref when shipping from GitHub (default: default branch)"},
 		{"--repo SLUG", "GitHub owner/repo (or pass as the first argument)"},
@@ -219,10 +219,16 @@ func cmdInit(args []string) error {
 	df := ask("Dockerfile", "Dockerfile")
 	container := ask("Container name", name)
 	port := ask("Service port", "8080")
-	exposure := ask("Exposure (public|private)", "private")
+	exposure := ask("Exposure (public|private|cloudflare)", "private")
+	exposure = strings.ToLower(exposure)
 	host := ""
-	if strings.ToLower(exposure) == "public" {
+	origin := "http"
+	switch exposure {
+	case "public":
 		host = ask("Public hostname", "")
+	case "cloudflare":
+		host = ask("Hostname on Cloudflare (proxied CNAME, not an A record)", "")
+		origin = ask("Origin (http|http2 — http2 for gRPC)", "http")
 	}
 	tmpl := ask("Compose template (default|with-postgres|with-db|with-data-volume|…)", "default")
 
@@ -244,6 +250,9 @@ route:
 	if host != "" {
 		content += fmt.Sprintf("  host: %s\n", host)
 	}
+	if exposure == "cloudflare" {
+		content += fmt.Sprintf("  origin: %s\n", origin)
+	}
 	content += fmt.Sprintf(`
 compose:
   template: %s
@@ -262,6 +271,9 @@ compose:
 		Add("exposure", exposure)
 	if host != "" {
 		d.Add("host", host)
+	}
+	if exposure == "cloudflare" {
+		d.Add("origin", origin)
 	}
 	d.Add("template", tmpl).Render()
 
@@ -379,10 +391,6 @@ func cmdShip(args []string) error {
 		}
 		return err
 	}
-	if opt.Public && opt.Private {
-		return fmt.Errorf("cannot use --public and --private together")
-	}
-
 	ac, err := resolveApp(opt.Repo, opt.Ref)
 	if err != nil {
 		return err
@@ -397,12 +405,12 @@ func cmdShip(args []string) error {
 		opt.Repo = ac.gi.Remote
 	}
 
-	exposure := strings.ToLower(ac.m.Route.Exposure)
-	if opt.Public {
-		exposure = "public"
+	exposure, err := ship.Exposure(ac.m.Route.Exposure, opt)
+	if err != nil {
+		return err
 	}
-	if opt.Private {
-		exposure = "private"
+	if err := ac.m.ValidateForExposure(exposure); err != nil {
+		return err
 	}
 	buildMode := "remote (on VM)"
 	if opt.Local {
@@ -423,6 +431,7 @@ func cmdShip(args []string) error {
 		Add("branch", branchOf(opt, ac.gi)).
 		Add("ref", ac.gi.ShortSHA+"  "+dirty).
 		Add("exposure", exposure).
+		Add("origin", ac.m.Route.Origin).
 		Add("route host", ac.m.ResolvedHost(exposure, ac.cfg.Defaults.TailnetBase)).
 		Add("build", buildMode).
 		Add("compose", ac.m.Compose.Template).

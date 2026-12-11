@@ -1,0 +1,4 @@
+# Keeps tunnel-origin able to start before any app selects the tunnel.
+:8080 {
+	respond 404
+}

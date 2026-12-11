@@ -8,3 +8,12 @@ apps/*/compose.yaml
 !apps/example-app/compose.yaml
 platform/caddy/sites/*.caddy
 !platform/caddy/sites/.gitkeep
+# Tunnel credential and generated connector config. Fragments are written on the VM.
+platform/cloudflared/credentials.json
+platform/cloudflared/cert.pem
+platform/cloudflared/*.json
+platform/cloudflared/tunnel.env
+platform/cloudflared/config.yml
+platform/cloudflared/ingress/*.fragment
+platform/cloudflared/sites/*.caddy
+!platform/cloudflared/sites/00-empty.caddy

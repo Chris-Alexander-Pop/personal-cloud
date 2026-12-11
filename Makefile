@@ -1,4 +1,4 @@
-.PHONY: build-pc install-pc test-pc test-render test
+.PHONY: build-pc install-pc test-pc test-tunnel test-render test
 
 build-pc:
 	cd cli && go build -o ../bin/pc ./cmd/pc
@@ -9,7 +9,10 @@ install-pc: build-pc
 test-pc:
 	cd cli && go test ./...
 
+test-tunnel:
+	bash scripts/render-cloudflared-test.sh
+
 test-render:
 	bash scripts/render-app-test.sh
 
-test: test-pc test-render
+test: test-pc test-tunnel test-render

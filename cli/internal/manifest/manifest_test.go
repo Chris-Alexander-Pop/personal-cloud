@@ -90,6 +90,52 @@ compose:
 	}
 }
 
+func TestCloudflareRoute(t *testing.T) {
+	ok, err := Parse([]byte(`name: relay
+image: ghcr.io/example/relay
+build:
+  context: .
+  dockerfile: Dockerfile
+service:
+  container: relay
+  port: 8790
+route:
+  exposure: cloudflare
+  host: api.example.com
+  origin: http2
+compose:
+  template: with-data-volume
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok.Route.Host != "api.example.com" || ok.Route.Origin != "http2" {
+		t.Fatalf("normalized route: %+v", ok.Route)
+	}
+	if err := ok.Validate(""); err != nil {
+		t.Fatal(err)
+	}
+	if err := ok.ValidateForExposure("private"); err == nil {
+		t.Fatal("http2 origin must not ride a private route")
+	}
+
+	blocked := *ok
+	blocked.Compose.Template = "host-network"
+	if err := blocked.ValidateForExposure("cloudflare"); err == nil {
+		t.Fatal("host-network template must stay off the tunnel")
+	}
+
+	wildcard := *ok
+	wildcard.Route.Host = "*.example.com"
+	if err := wildcard.ValidateForExposure("cloudflare"); err == nil {
+		t.Fatal("wildcard host must be rejected")
+	}
+
+	if err := ok.ValidateForExposure("nope"); err == nil {
+		t.Fatal("expected unknown exposure error")
+	}
+}
+
 func TestDatabaseDefaults(t *testing.T) {
 	m := parseDB(t, "compose:\n  template: with-postgres\n")
 	if err := m.Validate(""); err != nil {
@@ -113,6 +159,42 @@ func TestDatabaseDefaults(t *testing.T) {
 	}
 	if db.Command.JSON() != "" || len(db.Env) != 0 {
 		t.Fatalf("expected no command or extra env: %+v", db)
+	}
+}
+
+func TestDatabasePGVector(t *testing.T) {
+	const digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	m := parseDB(t, `
+route:
+  exposure: cloudflare
+  host: demo.example.com
+compose:
+  template: with-postgres
+  database:
+    image: docker.io/pgvector/pgvector:0.8.7-pg18-trixie@sha256:`+digest+`
+    data_dir: /var/lib/postgresql
+`)
+	if err := m.Validate(""); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.ValidateForExposure("cloudflare"); err != nil {
+		t.Fatal(err)
+	}
+	db, err := m.ResolveDatabase()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if db.Image != "docker.io/pgvector/pgvector:0.8.7-pg18-trixie@sha256:"+digest {
+		t.Fatalf("image: %s", db.Image)
+	}
+	if db.DataDir != "/var/lib/postgresql" {
+		t.Fatalf("data dir: %s", db.DataDir)
+	}
+	if db.Service != "postgres" || db.User != "app" || db.DB != "app" || db.Port != 5432 {
+		t.Fatalf("other defaults changed: %+v", db)
+	}
+	if db.Healthcheck != "pg_isready -U app" {
+		t.Fatalf("health: %s", db.Healthcheck)
 	}
 }
 
@@ -223,6 +305,28 @@ compose:
 	}
 	if !cmd.Command.Shell || cmd.Command.JSON() != `"postgres -c max_connections=200"` {
 		t.Fatalf("shell command: %+v", cmd.Command)
+	}
+}
+
+func TestDatabaseCloudflareAllowlist(t *testing.T) {
+	for _, tmpl := range []string{"with-postgres", "with-db"} {
+		body := "route:\n  exposure: cloudflare\n  host: notes.example.com\ncompose:\n  template: " + tmpl + "\n"
+		if tmpl == "with-db" {
+			body += "  database:\n    image: postgres:16-alpine\n"
+		}
+		m := parseDB(t, body)
+		if err := m.Validate(""); err != nil {
+			t.Fatalf("%s: %v", tmpl, err)
+		}
+		if err := m.ValidateForExposure("cloudflare"); err != nil {
+			t.Fatalf("%s cloudflare: %v", tmpl, err)
+		}
+		if err := m.ValidateForExposure("public"); err != nil {
+			t.Fatalf("%s public: %v", tmpl, err)
+		}
+		if err := m.ValidateForExposure("private"); err != nil {
+			t.Fatalf("%s private: %v", tmpl, err)
+		}
 	}
 }
 

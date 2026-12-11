@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -35,9 +36,31 @@ type Service struct {
 }
 
 type Route struct {
-	Exposure string `yaml:"exposure"` // public | private
+	Exposure string `yaml:"exposure"` // public | private | cloudflare
 	Host     string `yaml:"host"`
+	// Origin is how cloudflared reaches the container.
+	// http is HTTP/1.1. http2 is gRPC: a private TLS hop, then h2c.
+	Origin string `yaml:"origin"`
 }
+
+// Templates that bind the VM. A Cloudflare route in front of them would
+// still leave the service reachable on the host, past the tunnel.
+// with-postgres and with-db are allowed: the database is only on the
+// app internal network and the template publishes no host port.
+var cloudflareHostBoundTemplates = map[string]struct{}{
+	"host-network":          {},
+	"with-data-volume-host": {},
+	"with-minio":            {},
+	"storage-minio":         {},
+	"with-music-stack":      {},
+	"with-git-server":       {},
+}
+
+var (
+	routeHostPattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$`)
+	tokenPattern     = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
+	containerPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
+)
 
 type Compose struct {
 	Template string   `yaml:"template"`
@@ -55,6 +78,7 @@ var ComposeTemplates = []string{
 	"host-network",
 	"with-data-volume-host",
 	"with-minio",
+	"storage-minio",
 	"with-music-stack",
 	"with-git-server",
 }
@@ -118,9 +142,15 @@ func (m *Manifest) applyDefaults() {
 	if m.Compose.Template == "" {
 		m.Compose.Template = "default"
 	}
+	m.Route.Exposure = strings.ToLower(strings.TrimSpace(m.Route.Exposure))
 	if m.Route.Exposure == "" {
 		m.Route.Exposure = "public"
 	}
+	m.Route.Origin = strings.ToLower(strings.TrimSpace(m.Route.Origin))
+	if m.Route.Origin == "" {
+		m.Route.Origin = "http"
+	}
+	m.Route.Host = strings.ToLower(strings.TrimSpace(m.Route.Host))
 	if m.Service.HealthPath == "" {
 		m.Service.HealthPath = "/health"
 	}
@@ -149,12 +179,8 @@ func (m *Manifest) Validate(repoRoot string) error {
 	if m.Service.Port <= 0 {
 		errs = append(errs, errors.New("service.port must be positive"))
 	}
-	exposure := strings.ToLower(m.Route.Exposure)
-	if exposure != "public" && exposure != "private" {
-		errs = append(errs, fmt.Errorf("route.exposure must be public or private, got %q", m.Route.Exposure))
-	}
-	if exposure == "public" && m.Route.Host == "" {
-		errs = append(errs, errors.New("route.host is required when exposure is public"))
+	if err := m.ValidateForExposure(m.Route.Exposure); err != nil {
+		errs = append(errs, err)
 	}
 	if !ValidComposeTemplate(m.Compose.Template) {
 		errs = append(errs, fmt.Errorf("compose.template must be one of %s, got %q", strings.Join(ComposeTemplates, ", "), m.Compose.Template))
@@ -187,11 +213,44 @@ func (m *Manifest) Validate(repoRoot string) error {
 // Ship flags can override the manifest exposure.
 func (m *Manifest) ValidateForExposure(exposure string) error {
 	exposure = strings.ToLower(strings.TrimSpace(exposure))
-	if exposure != "public" && exposure != "private" {
-		return fmt.Errorf("route.exposure must be public or private, got %q", exposure)
+	origin := strings.ToLower(strings.TrimSpace(m.Route.Origin))
+	if origin == "" {
+		origin = "http"
 	}
-	if exposure == "public" && m.Route.Host == "" {
-		return errors.New("route.host is required when exposure is public")
+	var errs []error
+	switch exposure {
+	case "public", "private", "cloudflare":
+	default:
+		errs = append(errs, fmt.Errorf("route.exposure must be public, private, or cloudflare, got %q", exposure))
+	}
+	switch origin {
+	case "http", "http2":
+	default:
+		errs = append(errs, fmt.Errorf("route.origin must be http or http2, got %q", m.Route.Origin))
+	}
+	if origin == "http2" && exposure != "cloudflare" {
+		errs = append(errs, errors.New("route.origin http2 is only valid when exposure is cloudflare"))
+	}
+	if exposure == "public" || exposure == "cloudflare" {
+		if m.Route.Host == "" {
+			errs = append(errs, fmt.Errorf("route.host is required when exposure is %s", exposure))
+		} else if !routeHostPattern.MatchString(m.Route.Host) {
+			errs = append(errs, fmt.Errorf("route.host must be a DNS name with no wildcard, got %q", m.Route.Host))
+		}
+	}
+	if exposure == "cloudflare" {
+		if _, blocked := cloudflareHostBoundTemplates[m.Compose.Template]; blocked {
+			errs = append(errs, fmt.Errorf("compose.template %q listens on the VM, so exposure cloudflare would not hide it", m.Compose.Template))
+		}
+		if m.Name != "" && !tokenPattern.MatchString(m.Name) {
+			errs = append(errs, fmt.Errorf("name must be a lowercase token for a tunnel route, got %q", m.Name))
+		}
+		if m.Service.Container != "" && !containerPattern.MatchString(m.Service.Container) {
+			errs = append(errs, fmt.Errorf("service.container must be a lowercase token for a tunnel route, got %q", m.Service.Container))
+		}
+	}
+	if len(errs) > 0 {
+		return errors.Join(errs...)
 	}
 	return nil
 }
