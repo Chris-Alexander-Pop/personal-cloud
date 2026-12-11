@@ -1,4 +1,4 @@
-.PHONY: build-pc install-pc test-pc
+.PHONY: build-pc install-pc test-pc test-render test
 
 build-pc:
 	cd cli && go build -o ../bin/pc ./cmd/pc
@@ -8,3 +8,8 @@ install-pc: build-pc
 
 test-pc:
 	cd cli && go test ./...
+
+test-render:
+	bash scripts/render-app-test.sh
+
+test: test-pc test-render

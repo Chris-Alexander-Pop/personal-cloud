@@ -13,13 +13,14 @@ import (
 const FileName = ".personal-cloud.yaml"
 
 type Manifest struct {
-	Name    string  `yaml:"name"`
-	Image   string  `yaml:"image"`
-	Build   Build   `yaml:"build"`
-	Service Service `yaml:"service"`
-	Route   Route   `yaml:"route"`
-	Compose Compose `yaml:"compose"`
-	Test    string  `yaml:"test"`
+	Name     string   `yaml:"name"`
+	Image    string   `yaml:"image"`
+	Build    Build    `yaml:"build"`
+	Service  Service  `yaml:"service"`
+	Route    Route    `yaml:"route"`
+	Compose  Compose  `yaml:"compose"`
+	Database Database `yaml:"database"`
+	Test     string   `yaml:"test"`
 }
 
 type Build struct {
@@ -39,14 +40,16 @@ type Route struct {
 }
 
 type Compose struct {
-	Template string `yaml:"template"`
-	EnvFile  string `yaml:"env_file"`
+	Template string   `yaml:"template"`
+	EnvFile  string   `yaml:"env_file"`
+	Database Database `yaml:"database"`
 }
 
 // ComposeTemplates are allowed compose.template values.
 var ComposeTemplates = []string{
 	"default",
 	"with-postgres",
+	"with-db",
 	"with-media-volume",
 	"with-data-volume",
 	"host-network",
@@ -156,6 +159,9 @@ func (m *Manifest) Validate(repoRoot string) error {
 	if !ValidComposeTemplate(m.Compose.Template) {
 		errs = append(errs, fmt.Errorf("compose.template must be one of %s, got %q", strings.Join(ComposeTemplates, ", "), m.Compose.Template))
 	}
+	if _, err := m.ResolveDatabase(); err != nil {
+		errs = append(errs, err)
+	}
 
 	if repoRoot != "" {
 		df := filepath.Join(repoRoot, m.Build.Dockerfile)
@@ -173,6 +179,19 @@ func (m *Manifest) Validate(repoRoot string) error {
 
 	if len(errs) > 0 {
 		return errors.Join(errs...)
+	}
+	return nil
+}
+
+// ValidateForExposure checks the route that will actually be provisioned.
+// Ship flags can override the manifest exposure.
+func (m *Manifest) ValidateForExposure(exposure string) error {
+	exposure = strings.ToLower(strings.TrimSpace(exposure))
+	if exposure != "public" && exposure != "private" {
+		return fmt.Errorf("route.exposure must be public or private, got %q", exposure)
+	}
+	if exposure == "public" && m.Route.Host == "" {
+		return errors.New("route.host is required when exposure is public")
 	}
 	return nil
 }

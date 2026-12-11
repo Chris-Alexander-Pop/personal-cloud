@@ -96,6 +96,13 @@ func Run(cfg *config.Config, repoRoot string, m *manifest.Manifest, gi *git.Info
 		"TEST_SCRIPT":         m.Test,
 		"GITHUB_OWNER":        cfg.GitHub.Owner,
 	}
+	dbVars, err := DatabaseVariables(m)
+	if err != nil {
+		return nil, err
+	}
+	for k, v := range dbVars {
+		vars[k] = v
+	}
 
 	client := woodpecker.New(woodpecker.NormalizeURL(cfg.Woodpecker.URL), cfg.Woodpecker.Token)
 	cachePath, _ := config.CachePath()

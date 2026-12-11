@@ -16,7 +16,19 @@ route:
   # host: api.example.com   # required when exposure is public
 
 compose:
-  template: default   # or with-postgres
+  template: default   # default | with-postgres | with-db | …
+  # database:         # with-postgres and with-db only. No host port is published.
+  #   image: docker.io/pgvector/pgvector:0.8.7-pg18-trixie
+  #   data_dir: /var/lib/postgresql   # Postgres 18 / pgvector PG18. Default is /var/lib/postgresql/data
+  #   # service: postgres   # compose service name. Default postgres, or db for with-db
+  #   # port: 5432          # port inside the DSN, not a published host port
+  #   # user: app
+  #   # db: app             # alias: name
+  #   # env:
+  #   #   POSTGRES_INITDB_ARGS: "--data-checksums"
+  #   # healthcheck: pg_isready -U app
+  #   # url_env: DATABASE_URL
+  #   # url_template: postgres://app:${POSTGRES_PASSWORD}@postgres:5432/app
 
 # Optional: shell command run in CI before build (requires with-postgres if it needs a DB)
 # test: cargo test
