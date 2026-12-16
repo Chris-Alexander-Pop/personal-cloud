@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create least-privilege MinIO users for buildkit / media / restic / private / torrents.
+# Create least-privilege MinIO users for buildkit / storage / media / restic / private / torrents.
 # Writes /opt/personal-cloud/apps/storage/clients.env (chmod 600).
 # Existing secrets are kept. Set CREATE_KEYS=1 to rotate every user.
 set -euo pipefail
@@ -26,6 +26,9 @@ trap 'rm -rf "$tmpdir"' EXIT
 cat >"${tmpdir}/storage-buildkit.json" <<'EOF'
 {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:*"],"Resource":["arn:aws:s3:::buildkit-cache","arn:aws:s3:::buildkit-cache/*"]}]}
 EOF
+cat >"${tmpdir}/storage-storage.json" <<'EOF'
+{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:*"],"Resource":["arn:aws:s3:::storage","arn:aws:s3:::storage/*"]}]}
+EOF
 cat >"${tmpdir}/storage-media.json" <<'EOF'
 {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:*"],"Resource":["arn:aws:s3:::media","arn:aws:s3:::media/*"]}]}
 EOF
@@ -47,11 +50,12 @@ mc_sh() {
     -c "mc alias set local http://minio:9000 \"\$MINIO_ROOT_USER\" \"\$MINIO_ROOT_PASSWORD\" >/dev/null; $*"
 }
 
-for pol in storage-buildkit storage-media storage-restic storage-private storage-torrents; do
+for pol in storage-buildkit storage-storage storage-media storage-restic storage-private storage-torrents; do
   mc_sh "mc admin policy create local ${pol} /policies/${pol}.json 2>/dev/null || true"
 done
 
 mc_sh "mc mb --ignore-existing local/buildkit-cache"
+mc_sh "mc mb --ignore-existing local/storage"
 mc_sh "mc mb --ignore-existing local/media"
 mc_sh "mc mb --ignore-existing local/restic"
 mc_sh "mc mb --ignore-existing local/private"
@@ -93,7 +97,7 @@ bucket_label() {
   fi
 }
 
-for bucket in buildkit media restic private torrents; do
+for bucket in buildkit storage media restic private torrents; do
   user="svc-${bucket}"
   policy="storage-${bucket}"
   if [[ "${CREATE_KEYS}" != "1" && -n "${keep_secret[${bucket}]:-}" ]]; then
