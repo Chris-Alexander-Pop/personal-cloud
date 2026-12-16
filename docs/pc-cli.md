@@ -112,7 +112,7 @@ when piped or redirected.
 1. VM: platform stack running ([docs/vm-setup.md](vm-setup.md))
 2. Woodpecker: activate `your-github-username/personal-cloud`, add secrets `ghcr_token` and optional `github_clone_token`
 3. Laptop: `~/.config/pc/config.yaml` filled in (`vm.ssh`, `personal_cloud.local_path`, `github.owner`)
-4. On VM once: `cp apps/<app>/.env.example apps/<app>/.env` and edit secrets (or use `pc env init` + `pc env push` from laptop)
+4. On the VM once: create `apps/<app>/.env` and edit secrets (or use `pc env init` + `pc env push` from the laptop). Per-app `.env.example` files are gitignored; `apps/example-app/.env.example` is the public sample.
 5. From your app repo **or** with no clone at all:
 
 ```bash

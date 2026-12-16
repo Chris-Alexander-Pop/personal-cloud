@@ -14,7 +14,7 @@ service:
 route:
   exposure: private   # public | private | cloudflare
   # host: api.example.com   # required for public and cloudflare
-  # origin: http            # cloudflare only. http2 for gRPC (lock-in relay)
+  # origin: http            # cloudflare only. http2 for gRPC
 
 compose:
   template: default   # default | with-postgres | with-db | …

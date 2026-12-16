@@ -14,7 +14,7 @@ printf ':8080 {\n\trespond 404\n}\n' > "${work}/platform/cloudflared/sites/00-em
 
 cat > "${work}/platform/cloudflared/ingress/relay.fragment" <<'EOF'
 hostname=api.example.com
-upstream=relay:8790
+upstream=relay:8443
 origin=http2
 EOF
 cat > "${work}/platform/cloudflared/ingress/notes.fragment" <<'EOF'
@@ -57,7 +57,7 @@ if [[ ! -f "${work}/platform/cloudflared/sites/00-empty.caddy" ]]; then
   exit 1
 fi
 
-printf 'hostname=*.example.com\nupstream=relay:8790\norigin=http2\n' \
+printf 'hostname=*.example.com\nupstream=relay:8443\norigin=http2\n' \
   > "${work}/platform/cloudflared/ingress/wild.fragment"
 if PC_ROOT="${work}" bash "${root}/scripts/render-cloudflared.sh" >/dev/null 2>&1; then
   echo "wildcard hostname was accepted" >&2

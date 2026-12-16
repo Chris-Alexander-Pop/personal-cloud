@@ -14,11 +14,11 @@ This project runs a CI/CD stack with **Docker socket access**. Treat misconfigur
 | SSH | Key-based auth only; disable password login |
 | Firewall | Allow `80`/`443` only for apps with `exposure: public`. Tunnel apps need no inbound port. Restrict `22` to your admin network if possible |
 | Cloudflare Tunnel | Opt-in per app (`exposure: cloudflare`). Credential stays on the VM. No zone `cert.pem` on the VM. No WARP private routing. See [docs/cloudflare-tunnel.md](docs/cloudflare-tunnel.md) |
-| Secrets | Keep `platform/woodpecker/.env`, `apps/*/.env`, and `~/.config/pc/config.yaml` out of git |
+| Secrets | Keep `platform/woodpecker/.env`, `apps/*/.env`, `apps/*/.envrc`, per-app `apps/*/.env.example` (except `example-app` and `storage`), `apps/storage/buckets.conf`, `apps/storage/clients.env`, `platform/cloudflared/tunnel.env`, and `~/.config/pc/config.yaml` out of git |
 | Woodpecker secrets | Store `ghcr_token` and optional `github_clone_token` in the Woodpecker UI, not in the repo |
 | Ship pipeline | Manual trigger only; review pipeline variables before approving runs on shared runners |
 | GitHub Actions ship | Tailscale OAuth `tag:ci` + Woodpecker token as repo secrets; ACL `tag:ci` to VM:8000 only; do not expose Woodpecker publicly |
 
 ## What this repo does not contain
 
-Cloneable templates and docs only. Your VM addresses, tokens, tailnet names, and app secrets live on your machines — not in this repository.
+Cloneable templates and docs only. Your VM addresses, tokens, tailnet names, tunnel name, bucket inventory, app list, per-app env templates, and app secrets live on your machines — not in this repository.

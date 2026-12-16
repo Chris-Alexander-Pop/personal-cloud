@@ -65,13 +65,13 @@ compose:
 	if err := m.Validate(""); err != nil {
 		t.Fatal(err)
 	}
-	gitServer, err := Parse([]byte(`name: example-app
-image: ghcr.io/example/example-app
+	gitServer, err := Parse([]byte(`name: git-server
+image: ghcr.io/example/git-server
 build:
   context: .
   dockerfile: Dockerfile
 service:
-  container: example-app
+  container: git-server
   port: 3000
   health_path: /api/healthz
 route:
@@ -98,10 +98,10 @@ build:
   dockerfile: Dockerfile
 service:
   container: relay
-  port: 8790
+  port: 8443
 route:
   exposure: cloudflare
-  host: api.example.com
+  host: Api.Example.com
   origin: http2
 compose:
   template: with-data-volume
@@ -217,7 +217,7 @@ compose:
       MARIADB_PASSWORD: ${MARIADB_PASSWORD}
       MARIADB_USER: app
     healthcheck: healthcheck.sh --connect --innodb_initialized
-    url_env: ANIMAL_DATABASE_URL
+    url_env: APP_DATABASE_URL
     url_template: mysql://app:${MARIADB_PASSWORD}@db:3306/demo
 `)
 	if err := maria.Validate(""); err != nil {
@@ -233,7 +233,7 @@ compose:
 	if db.Service != "db" || db.Port != 3306 || db.DataDir != "/var/lib/mysql" || db.DB != "demo" {
 		t.Fatalf("mariadb: %+v", db)
 	}
-	if db.URLEnv != "ANIMAL_DATABASE_URL" {
+	if db.URLEnv != "APP_DATABASE_URL" {
 		t.Fatalf("url env: %s", db.URLEnv)
 	}
 	if db.Env["MARIADB_AUTO_UPGRADE"] != "1" || db.Env["MARIADB_PASSWORD"] != "${MARIADB_PASSWORD}" {

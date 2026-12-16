@@ -1,7 +1,13 @@
 .env
 platform/woodpecker/.env
 apps/*/.env
+apps/*/.envrc
+# Per-app env templates stay on the machine. The public samples are the exceptions.
+apps/*/.env.example
+!apps/example-app/.env.example
+!apps/storage/.env.example
 apps/storage/clients.env
+apps/storage/buckets.conf
 **/caddy_data/
 bin/
 # Generated on VM by ship pipeline (example-app keeps a reference copy for CI)

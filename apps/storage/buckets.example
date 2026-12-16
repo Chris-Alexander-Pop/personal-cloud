@@ -1,0 +1,12 @@
+# Copy to buckets.conf in this directory. buckets.conf is gitignored.
+# One bucket per line:
+#   id  quota  anonymous  [bucket]
+# id:         service-account key (svc-<id>, <id>_ACCESS_KEY). Lowercase letters, digits, underscore.
+# quota:      MinIO size such as 400GiB, or - for no quota.
+# anonymous:  none to disable anonymous access, or - to leave MinIO's default.
+# bucket:     MinIO name, 3–63 characters. Defaults to id.
+#
+# id       quota   anonymous  bucket
+cache      50GiB   -
+backups    100GiB  -
+incoming   -       none
