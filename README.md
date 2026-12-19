@@ -39,7 +39,7 @@ pc ship --wait
 pc ship example-app --wait
 ```
 
-See [docs/pc-cli.md](docs/pc-cli.md). Woodpecker runs [`.woodpecker/ship.yaml`](.woodpecker/ship.yaml) — clone, test, build, provision compose + Caddy, deploy.
+See [docs/pc-cli.md](docs/pc-cli.md). Woodpecker runs [`.woodpecker/ship.yaml`](.woodpecker/ship.yaml) — clone, test, build, provision compose + Caddy, deploy. `pc apps` lists every deployment on the VM and its status.
 
 ## Manual deploy
 

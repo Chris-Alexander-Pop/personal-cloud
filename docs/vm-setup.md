@@ -114,7 +114,8 @@ Next: [woodpecker-github.md](woodpecker-github.md).
 From a laptop whose `~/.ssh/config` has a Host `deploy` (or set `vm.ssh` / pass `--host`):
 
 ```bash
+pc apps
 pc vm health
 ```
 
-That is a live view of CPU, memory, disk, network, and disk I/O, with sparklines for the session. `pc vm health --once` prints one snapshot.
+`pc apps` lists every deployment and its status. `pc vm health` is a live view of CPU, memory, disk, network, and disk I/O, with sparklines for the session. `pc vm health --once` prints one snapshot.

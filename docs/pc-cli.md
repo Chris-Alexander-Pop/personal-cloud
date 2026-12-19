@@ -26,7 +26,7 @@ chmod 600 ~/.config/pc/config.yaml
 | `personal_cloud.owner` / `repo` | GitHub repo that runs `.woodpecker/ship.yaml` |
 | `ghcr.token` | GitHub PAT with `write:packages` (for `pc ship --local`) |
 | `github.token` | Optional PAT with `contents:read` so `pc ship example-app` can read a private app repo |
-| `vm.ssh` | SSH config Host alias for the VM (e.g. `deploy`). Used by `pc env push` and `pc vm` |
+| `vm.ssh` | SSH config Host alias for the VM (e.g. `deploy`). Used by `pc env push`, `pc apps`, and `pc vm` |
 | `personal_cloud.local_path` | Local clone of personal-cloud (for `pc env init`) |
 | `defaults.tailnet_base` | Suffix for private routes, e.g. `example.ts.net` |
 
@@ -77,6 +77,9 @@ pc env init          # copy apps/<name>/.env.example → ~/.config/pc/env/<name>
 pc env init --force  # overwrite existing local env file
 pc env push          # scp local env to VM (compose.env_file path)
 pc env push --file PATH  # upload a specific file instead of the default
+pc apps              # every deployment on the VM: status, health, containers, routes
+pc apps gvl          # one deployment and its containers
+pc apps --host deploy
 pc vm                # list VM actions (SSH via vm.ssh)
 pc vm health         # live CPU, memory, disk, network, and disk I/O
 pc vm health --once  # one snapshot (two samples, so rates exist)
@@ -84,6 +87,17 @@ pc vm health --host deploy --interval 1s
 pc status            # latest personal-cloud pipeline state (config only)
 pc logs              # print Woodpecker pipeline URL (config only)
 ```
+
+## Deployments
+
+`pc apps` lists every compose stack on the VM over SSH: the platform, apps under `/opt/personal-cloud/apps`, and any other compose projects. It does not need a Woodpecker token. The host is `vm.ssh` when `~/.config/pc/config.yaml` exists, otherwise the SSH config Host `deploy`. `--host` overrides either.
+
+```bash
+pc apps
+pc apps music-serve
+```
+
+Each row shows status (`running`, `degraded`, `stopped`), health, running/live containers, uptime, and the Caddy or Cloudflare route. `degraded` means a container is unhealthy or not running. Init jobs that exited 0, such as MinIO bucket setup, are ignored. `pc apps <name>` adds image, compose path, ports, and each container.
 
 ## VM
 
