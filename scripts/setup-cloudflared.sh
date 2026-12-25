@@ -19,10 +19,11 @@ only the tunnel credential here. Leave cert.pem (the zone login) off this VM.
   cloudflared tunnel create example-tunnel
   cloudflared tunnel route dns example-tunnel api.dev-server.example.com
 
-tunnel route dns writes a proxied CNAME to the tunnel. Point the stable name
-(api.example.com) at that CNAME yourself. Do not run tunnel route dns on
-the stable name, and do not add an A or AAAA record to this machine. After
-the CNAME exists, delete cert.pem from the machine that ran tunnel login.
+tunnel route dns writes a proxied CNAME to the tunnel. Point the name clients
+use (api.example.com) at that CNAME yourself. Do not run tunnel route dns on
+that name, and do not add an A or AAAA record to this machine. After the
+CNAME exists, delete cert.pem from the machine that ran tunnel login.
+Put the real tunnel name in tunnel.env. See docs/cloudflare-tunnel.md.
 
 Copy onto this VM:
   ${CRED}          the <uuid>.json from tunnel create (mode 600)

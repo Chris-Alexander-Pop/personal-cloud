@@ -1,4 +1,4 @@
-.PHONY: build-pc install-pc test-pc test-tunnel test-render test
+.PHONY: build-pc install-pc test-pc test-tunnel test-render test-storage test
 
 build-pc:
 	cd cli && go build -o ../bin/pc ./cmd/pc
@@ -15,4 +15,7 @@ test-tunnel:
 test-render:
 	bash scripts/render-app-test.sh
 
-test: test-pc test-tunnel test-render
+test-storage:
+	bash scripts/storage-buckets-test.sh
+
+test: test-pc test-tunnel test-render test-storage

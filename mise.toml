@@ -20,10 +20,7 @@ echo "pc → $(command -v pc)"
 pc --help >/dev/null
 
 echo "==> app env notes"
-echo "  Vault-backed (rbw-envrc sync --map):"
-echo "    apps/example-app  ← example-app/.env"
-echo "    apps/example-app      ← example-app/.env"
-echo "  Other apps: no Bitwarden group — copy .env.example → .env on the VM,"
+echo "  Copy apps/<name>/.env.example → .env on the VM (chmod 600),"
 echo "  or use: pc env init && pc env push. Optional local direnv:"
 echo "    # apps/<name>/.envrc"
 echo "    dotenv_if_exists .env"

@@ -14,11 +14,11 @@ func TestNormalizeRepo(t *testing.T) {
 	cases := []struct {
 		raw, owner, want string
 	}{
-		{"example-app", "chris", "chris/example-app"},
-		{"chris/example-app", "", "chris/example-app"},
-		{"https://github.com/chris/example-app.git", "", "chris/example-app"},
-		{"github.com/chris/example-app", "", "chris/example-app"},
-		{"git@github.com:chris/example-app.git", "", "chris/example-app"},
+		{"example-app", "example", "example/example-app"},
+		{"example/example-app", "", "example/example-app"},
+		{"https://github.com/example/example-app.git", "", "example/example-app"},
+		{"github.com/example/example-app", "", "example/example-app"},
+		{"git@github.com:example/example-app.git", "", "example/example-app"},
 	}
 	for _, tc := range cases {
 		got, err := NormalizeRepo(tc.raw, tc.owner)
@@ -52,7 +52,7 @@ func TestAccessToken(t *testing.T) {
 
 func TestResolve(t *testing.T) {
 	yml := []byte(`name: example-app
-image: ghcr.io/chris/example-app
+image: ghcr.io/example/example-app
 build:
   context: .
   dockerfile: Dockerfile
@@ -67,17 +67,17 @@ compose:
 	encoded := base64.StdEncoding.EncodeToString(yml)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/repos/chris/example-app", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/repos/example/example-app", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer tok" {
 			http.Error(w, "auth", http.StatusUnauthorized)
 			return
 		}
 		_ = json.NewEncoder(w).Encode(map[string]string{"default_branch": "main"})
 	})
-	mux.HandleFunc("/repos/chris/example-app/commits/main", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/repos/example/example-app/commits/main", func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]string{"sha": "abcdef1234567890"})
 	})
-	mux.HandleFunc("/repos/chris/example-app/contents/.personal-cloud.yaml", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/repos/example/example-app/contents/.personal-cloud.yaml", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("ref") != "abcdef1234567890" {
 			http.Error(w, "bad ref", http.StatusBadRequest)
 			return
@@ -91,7 +91,7 @@ compose:
 	t.Cleanup(srv.Close)
 
 	c := New("tok", srv.URL)
-	res, err := c.Resolve("chris/example-app", "")
+	res, err := c.Resolve("example/example-app", "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -211,14 +211,14 @@ render maria \
   DB_DATA_DIR=/var/lib/mysql \
   DB_ENV_JSON='{"MARIADB_AUTO_UPGRADE":"1","MARIADB_DATABASE":"app","MARIADB_PASSWORD":"${MARIADB_PASSWORD}","MARIADB_USER":"app"}' \
   DB_HEALTHCHECK='healthcheck.sh --connect --innodb_initialized' \
-  DB_URL_ENV=ANIMAL_DATABASE_URL \
+  DB_URL_ENV=APP_DATABASE_URL \
   DB_URL_TEMPLATE='mysql://app:${MARIADB_PASSWORD}@db:3306/app'
 maria="${pc}/apps/maria/compose.yaml"
 grep -q 'image: mariadb:11$' "${maria}"
 grep -q 'maria_db:/var/lib/mysql$' "${maria}"
 grep -q 'MARIADB_AUTO_UPGRADE: "1"' "${maria}"
 grep -q 'MARIADB_PASSWORD: "${MARIADB_PASSWORD}"' "${maria}"
-grep -q 'ANIMAL_DATABASE_URL: mysql://app:${MARIADB_PASSWORD}@db:3306/app' "${maria}"
+grep -q 'APP_DATABASE_URL: mysql://app:${MARIADB_PASSWORD}@db:3306/app' "${maria}"
 grep -q 'healthcheck.sh --connect --innodb_initialized' "${maria}"
 grep -q 'condition: service_healthy' "${maria}"
 no_host_port "${maria}"
@@ -247,24 +247,24 @@ fi
 no_host_port "${redis}"
 compose_ok "${redis}"
 
-render demo \
+render relay \
   COMPOSE_TEMPLATE=with-db \
   EXPOSURE=cloudflare \
-  ROUTE_HOST=demo.example.com \
+  ROUTE_HOST=api.example.com \
   DB_IMAGE=redis:7-alpine \
   DB_DATA_DIR=/data \
   DB_PORT=6379 \
   DB_URL_TEMPLATE='redis://db:6379/0'
-demo="${pc}/apps/demo/compose.yaml"
-no_host_port "${demo}"
-compose_ok "${demo}"
-if [[ -f "${pc}/platform/caddy/sites/demo.caddy" ]]; then
+relay="${pc}/apps/relay/compose.yaml"
+no_host_port "${relay}"
+compose_ok "${relay}"
+if [[ -f "${pc}/platform/caddy/sites/relay.caddy" ]]; then
   echo "cloudflare exposure wrote a public Caddy site" >&2
   exit 1
 fi
-grep -q '^hostname=demo.example.com$' "${pc}/platform/cloudflared/ingress/demo.fragment"
-grep -q '^upstream=demo:8080$' "${pc}/platform/cloudflared/ingress/demo.fragment"
-grep -q '^origin=http$' "${pc}/platform/cloudflared/ingress/demo.fragment"
+grep -q '^hostname=api.example.com$' "${pc}/platform/cloudflared/ingress/relay.fragment"
+grep -q '^upstream=demo:8080$' "${pc}/platform/cloudflared/ingress/relay.fragment"
+grep -q '^origin=http$' "${pc}/platform/cloudflared/ingress/relay.fragment"
 
 printf 'DB_IMAGE=evil:latest\nPOSTGRES_PASSWORD=s3cret\n' > "${work}/app.env"
 render locked COMPOSE_TEMPLATE=with-postgres COMPOSE_ENV_FILE="${work}/app.env"

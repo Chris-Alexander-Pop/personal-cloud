@@ -3,16 +3,16 @@
 ## Fast path (`pc`)
 
 1. In your app repo: `pc init` (or add `.personal-cloud.yaml` by hand).
-2. On VM: `cp apps/<name>/.env.example apps/<name>/.env` and set secrets.
+2. On the VM: create `apps/<name>/.env` (chmod 600) and set secrets. `apps/example-app/.env.example` is the public sample. Your own `apps/<name>/.env.example` stays on the machine and is gitignored.
 3. `pc validate` then `pc ship` (from a clone), or `pc ship <app>` to read the manifest from GitHub.
 
 Only **personal-cloud** must be activated in Woodpecker. App repos do not need Woodpecker webhooks.
 
 ## Checklist
 
-1. **`.personal-cloud.yaml`** at repo root — see [pc-cli.md](pc-cli.md). After the next [sync-ship-apps](github-actions.md) run it appears in **Actions → ship**.
+1. **`.personal-cloud.yaml`** at repo root — see [pc-cli.md](pc-cli.md). **Actions → ship** takes the repo name as text ([github-actions.md](github-actions.md)).
 2. **Dockerfile** at `build.dockerfile` path.
-3. **VM env file** — `/opt/personal-cloud/apps/<name>/.env` from `.env.example`.
+3. **VM env file** — `/opt/personal-cloud/apps/<name>/.env` (chmod 600). Start from a local gitignored `apps/<name>/.env.example`, or from `apps/example-app/.env.example`.
 4. **Compose template** — see table below.
 5. **DNS** — public `route.host` A record to the VM, private via Tailscale, or a proxied Cloudflare CNAME when `exposure` is `cloudflare` ([cloudflare-tunnel.md](cloudflare-tunnel.md)).
 6. **Woodpecker secrets** — `ghcr_token` on personal-cloud repo; `github_clone_token` if repo is private.
@@ -29,7 +29,7 @@ Only **personal-cloud** must be activated in Woodpecker. App repos do not need W
 | `host-network` | App needs the host network (LAN UDP / multicast) |
 | `with-data-volume-host` | Host network **and** `/data` (e.g. IoT controllers) |
 | `with-minio` | App + MinIO (S3) on an internal network; MinIO ports published on the VM |
-| `storage-minio` | Shared MinIO only (BuildKit/storage/media/restic/private/torrents). Prefer `scripts/deploy-storage.sh` — no app image |
+| `storage-minio` | Shared MinIO only. Buckets come from gitignored `apps/storage/buckets.conf`. Prefer `scripts/deploy-storage.sh` — no app image |
 | `with-music-stack` | Ingest + Navidrome + dufs + phone-edge Caddy (8040–8042). Profile `acquire` adds Lidarr/slskd/Soularr (UIs 8043/8045) |
 | `with-git-server` | Forgejo: `/data` volume, HTTP+SSH published on `GIT_BIND` (8050/2222), Caddy for git smart HTTP |
 
