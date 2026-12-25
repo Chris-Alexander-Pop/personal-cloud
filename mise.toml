@@ -1,0 +1,32 @@
+[tools]
+# Matches cli/go.mod minimum; newer patch/minor also fine.
+go = "1.23"
+
+[tasks.up]
+description = "Build pc CLI + light local bootstrap (no docker pull)"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+cd "{{config_root}}"
+
+echo "==> go mod download (cli)"
+(cd cli && go mod download)
+
+echo "==> build pc → bin/pc (+ ~/.local/bin/pc)"
+mkdir -p bin
+(cd cli && go build -o ../bin/pc ./cmd/pc)
+install -m 755 bin/pc "${HOME}/.local/bin/pc"
+echo "pc → $(command -v pc)"
+pc --help >/dev/null
+
+echo "==> app env notes"
+echo "  Vault-backed (rbw-envrc sync --map):"
+echo "    apps/example-app  ← example-app/.env"
+echo "    apps/example-app      ← example-app/.env"
+echo "  Other apps: no Bitwarden group — copy .env.example → .env on the VM,"
+echo "  or use: pc env init && pc env push. Optional local direnv:"
+echo "    # apps/<name>/.envrc"
+echo "    dotenv_if_exists .env"
+
+echo "up: ready"
+"""

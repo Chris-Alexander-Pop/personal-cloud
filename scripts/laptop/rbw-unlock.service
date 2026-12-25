@@ -1,0 +1,18 @@
+[Unit]
+Description=Unlock rbw (Bitwarden) vault via pinentry
+Documentation=file:%h/Engineering/personal-cloud/docs/storage-minio.md
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# rbw stores the unlock key in the user session keyring.
+KeyringMode=inherit
+ExecStart=%h/.local/bin/bw-unlock
+# Re-prompt if the dialog is dismissed or unlock fails.
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=graphical-session.target
