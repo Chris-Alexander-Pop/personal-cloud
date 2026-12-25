@@ -1,0 +1,22 @@
+# Tailnet-only DNS for private names.
+# Publish on the Tailscale address, never 0.0.0.0.
+# Copy .env.example to .env and set TAILNET_BIND. .env is gitignored.
+services:
+  tailnet-dns:
+    image: docker.io/library/python:3.12-alpine
+    container_name: tailnet-dns
+    restart: unless-stopped
+    command: ["python", "-u", "/server.py"]
+    env_file:
+      - .env
+    environment:
+      TAILNET_IP: ${TAILNET_BIND}
+      TAILNET_ZONE: ${TAILNET_ZONE:-example.ts.net}
+      TAILNET_EXTRA_NAMES: ${TAILNET_EXTRA_NAMES:-}
+    ports:
+      - "${TAILNET_BIND}:53:53/udp"
+      - "${TAILNET_BIND}:53:53/tcp"
+    volumes:
+      - ./server.py:/server.py:ro
+    security_opt:
+      - no-new-privileges:true

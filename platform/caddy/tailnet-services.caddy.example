@@ -1,0 +1,32 @@
+# Extra tailnet HTTPS names. Copy to tailnet-services.caddy on the VM.
+# The live file is gitignored. Keep these names off the public internet.
+# Caddy already listens on 443; WAN 443 is closed, and Funnel must not own Tailscale 443.
+
+forgejo.example.ts.net {
+	tls internal
+	request_body {
+		max_size 0
+	}
+	reverse_proxy private-git:3000 {
+		flush_interval -1
+		transport http {
+			read_timeout 0
+			write_timeout 0
+		}
+	}
+}
+
+woodpecker.example.ts.net {
+	tls internal
+	reverse_proxy woodpecker-server:8000
+}
+
+minio.example.ts.net {
+	tls internal
+	reverse_proxy host.docker.internal:9101
+}
+
+s3.example.ts.net {
+	tls internal
+	reverse_proxy host.docker.internal:9100
+}

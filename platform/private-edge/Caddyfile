@@ -1,0 +1,21 @@
+# Forgejo HTTPS. One site, file certificate, no automatic HTTP listener.
+# The compose file publishes this only on the Tailscale address.
+{
+	auto_https off
+	admin off
+}
+
+:8444 {
+	tls /certs/cert.pem /certs/key.pem
+	request_body {
+		max_size 0
+	}
+	reverse_proxy private-git:3000 {
+		header_up X-Forwarded-Proto https
+		flush_interval -1
+		transport http {
+			read_timeout 0
+			write_timeout 0
+		}
+	}
+}

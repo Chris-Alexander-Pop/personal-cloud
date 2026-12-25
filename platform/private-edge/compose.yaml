@@ -1,0 +1,22 @@
+# Tailnet HTTPS for Forgejo. Do not add 0.0.0.0 or the public interface.
+# 8444 on the Tailscale address maps to Forgejo's HTTP port inside the edge network.
+# Copy .env.example to .env and set TAILNET_BIND. .env is gitignored.
+name: private-edge
+
+services:
+  forgejo-https:
+    image: caddy:2-alpine
+    container_name: forgejo-https
+    restart: unless-stopped
+    ports:
+      - "${TAILNET_BIND}:8444:8444"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+    networks:
+      - edge
+
+networks:
+  edge:
+    external: true
+    name: personal-cloud_edge
