@@ -21,6 +21,7 @@ on:
           - example-app
           - example-app
           - example-app
+          - example-app
           # END SHIP_APPS
           - other
       other_repo:
