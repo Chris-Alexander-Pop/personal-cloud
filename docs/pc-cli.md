@@ -149,7 +149,7 @@ GitHub Actions can run the same command after joining Tailscale — see [github-
 | `exposure` | Route | DNS |
 |------------|-------|-----|
 | `public` | Caddy, Let's Encrypt on `route.host` | Public A/AAAA to the VM |
-| `private` | Caddy, `tls internal` on `<name>.<tailnet_base>` | Tailscale MagicDNS only |
+| `private` | Caddy, `tls internal` on `<name>.<tailnet_base>` | Tailscale split DNS for `<tailnet_base>` to the VM resolver |
 | `cloudflare` | `cloudflared` allowlist. No Caddy site, no host port | Proxied CNAME only. See [cloudflare-tunnel.md](cloudflare-tunnel.md) |
 
 Woodpecker writes `platform/caddy/sites/<app>.caddy` and reloads Caddy.
