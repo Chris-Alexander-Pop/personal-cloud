@@ -8,7 +8,7 @@ HOME_DIR="${HOME}"
 RCLONE="${HOME_DIR}/.local/bin/rclone"
 MOUNT="${HOME_DIR}/Cloud/private"
 CONFIG="${HOME_DIR}/.config/rclone/rclone.conf"
-ENDPOINT="${PC_MINIO_ENDPOINT:-http://100.x.x.x:9100}"
+ENDPOINT="${PC_MINIO_ENDPOINT:?set PC_MINIO_ENDPOINT}"
 RBW_FOLDER="${PC_PRIVATE_RBW_FOLDER:-dev}"
 RBW_USER="${PC_PRIVATE_RBW_USER:-example/private}"
 
